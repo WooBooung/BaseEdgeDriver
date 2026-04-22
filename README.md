@@ -58,7 +58,7 @@ Same device, different profile. Now you have:
 - **Momentary push button** — tap to fire a `ping` to the bridge.
 - **Switch** (read-only status indicator):
   - **on** = last ping succeeded (bridge alive)
-  - **off** = last ping failed (timeout / refused / non-200 / bad JSON / missing `bridgeVersion`)
+  - **off** = last ping failed (timeout / refused / non-200)
 - **healthCheck** mirrors the same online/offline status.
 - **Add New Device** preference — flip ON to spawn another fresh setup-profile device on the same
   hub (one bridge can host many drivers). Edge-detection guard prevents accidental respawns when
@@ -77,15 +77,18 @@ working LAN-controlled device.
 
 ## "Bridge alive" — what counts
 
-The `ping()` wrapper in `src/bridge_api.lua` returns success only if **all** of these hold:
+The `ping()` wrapper in `src/bridge_api.lua` returns success only if **both** of these hold:
 
 1. TCP connect succeeds within ~10 seconds
 2. HTTP status is 200
-3. Response body parses as JSON
-4. Response JSON contains a `bridgeVersion` field
 
-Any other outcome (timeout, refused, 5xx, malformed body) returns `nil + reason`, the switch
-flips to `off`, and `healthCheck` reports `offline`.
+The body is intentionally not validated. Todd Austin's original EdgeBridge replies with an empty
+body, AndroidEdgeBridge replies with a JSON payload — both count as alive. The wrapper
+opportunistically parses the body if it happens to be JSON so callers can sniff which variant
+they're talking to (see `detect_variant`), but a missing or non-JSON body is fine.
+
+Any other outcome (timeout, refused, 5xx) returns `nil + reason`, the switch flips to `off`, and
+`healthCheck` reports `offline`.
 
 ## What's on the demo page
 
@@ -191,13 +194,6 @@ EdgeBridgeBaseDriver/
 
 Both profile YAMLs include an inline `deviceConfig:` block so `smartthings edge:drivers:package`
 is the only command needed to deploy — no extra registration step.
-
-## Where to start reading
-
-1. **`src/bridge_api.lua`** — the EdgeBridge HTTP wrappers. Copy these into your own driver.
-2. **`src/mdns.lua`** — `_edgebridge._tcp` discovery via `st.mdns`.
-3. **`src/profile_switcher.lua`** — the edge-guard pattern for swapping profiles cleanly mid-life.
-4. **`src/setup_html.lua`** — the EN/KO i18n pattern + interactive demo page.
 
 ## License
 

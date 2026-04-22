@@ -32,15 +32,22 @@ end
 -- "Alive" requires ALL of:
 --   1. TCP connect succeeds within ~10 seconds
 --   2. HTTP status code == 200
---   3. Response body is valid JSON
---   4. Response JSON contains a `bridgeVersion` field
 --
--- Any failure returns (nil, reason). The reason string is a coarse category:
---   "connect_refused" | "timeout" | "http_<code>" | "json_parse" | "no_version"
+-- Body content is intentionally NOT validated:
+--   * Todd Austin's original EdgeBridge returns an empty body (200 OK).
+--   * AndroidEdgeBridge returns a JSON payload with version/battery/etc.
+-- Both are healthy. We parse the body if it happens to be JSON so callers
+-- can inspect it (see detect_variant), but a missing/empty body is fine.
+--
+-- Any transport/HTTP failure returns (nil, reason). The reason string is a
+-- coarse category: "connect_refused" | "timeout" | "http_<code>"
 --
 -- Example call (against AEB):
 --   curl -X POST http://192.168.1.50:8088/api/ping
 --   -> {"bridgeVersion":"0.0.7", "bridgeDevice":"AndroidEdgeBridge", ...}
+-- Against Todd's EdgeBridge:
+--   curl -X POST http://192.168.1.50:8088/api/ping
+--   -> (empty body, HTTP 200)
 ----------------------------------------------------------------------------
 function M.ping(ip, port)
   local code, body, err = http.request("POST", ip, port, "/api/ping", "", nil)
@@ -52,10 +59,9 @@ function M.ping(ip, port)
   end
   if code ~= 200 then return nil, "http_" .. tostring(code) end
 
-  local parsed, _, jerr = json.decode(body)
-  if jerr or type(parsed) ~= "table" then return nil, "json_parse" end
-  if not parsed.bridgeVersion then return nil, "no_version" end
-  return parsed, nil
+  -- Best-effort JSON parse. Empty body or non-JSON is fine -- still alive.
+  local parsed = json.decode(body or "")
+  return (type(parsed) == "table") and parsed or {}, nil
 end
 
 -- Convenience: returns "aeb" | "edgebridge" | nil based on a ping response.
