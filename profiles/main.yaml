@@ -1,0 +1,78 @@
+name: main
+components:
+  - id: main
+    label: EdgeBridge
+    capabilities:
+      - id: momentary
+        version: 1
+      - id: switch
+        version: 1
+      - id: refresh
+        version: 1
+      - id: healthCheck
+        version: 1
+    categories:
+      - name: Networking
+preferences:
+  - title: Bridge IP
+    name: bridgeIp
+    description: "Bridge LAN IP (leave empty for mDNS auto-discovery)"
+    required: false
+    preferenceType: string
+    definition:
+      stringType: text
+      default: ""
+  - title: Bridge Port
+    name: bridgePort
+    description: "Bridge port (default 8088)"
+    required: false
+    preferenceType: string
+    definition:
+      stringType: text
+      default: ""
+  - title: Add New Device
+    name: addNewDevice
+    description: "Toggle ON to spawn another setup-profile device on this hub"
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false
+  - title: Enable Debug Log
+    name: enableDebugLog
+    description: "Enable verbose debug logs"
+    required: true
+    preferenceType: boolean
+    definition:
+      default: false
+deviceConfig:
+  dashboard:
+    states:
+      - component: main
+        capability: switch
+        version: 1
+    actions:
+      - component: main
+        capability: momentary
+        version: 1
+  detailView:
+    - component: main
+      capability: momentary
+      version: 1
+    - component: main
+      capability: switch
+      version: 1
+    - component: main
+      capability: refresh
+      version: 1
+  automation:
+    conditions:
+      - component: main
+        capability: switch
+        version: 1
+    actions:
+      - component: main
+        capability: momentary
+        version: 1
+      - component: main
+        capability: switch
+        version: 1

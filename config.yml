@@ -1,0 +1,6 @@
+name: EdgeBridge Base
+packageKey: edgebridge-base
+description: Starter template for SmartThings Edge drivers that talk to EdgeBridge / AndroidEdgeBridge over LAN.
+permissions:
+  lan: {}
+  discovery: {}
